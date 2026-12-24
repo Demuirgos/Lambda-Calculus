@@ -15,32 +15,30 @@ module Typedefinitions
         | Exponent of Type * Type
         | Struct of Map<Statement, Type>
         with override this.ToString() =
-            let rec print_type type_expr = 
-                match type_expr with
-                | Atom name -> name
-                | Union cons | Intersection cons -> 
-                    let separator = match type_expr with Union _ -> " | " | _ -> " & "
-                    System.String.Join(separator, List.map (fun i -> i.ToString()) cons)
-                | Exponent(args, outs) -> sprintf "%s -> %s" (args.ToString()) (outs.ToString())
-                | Struct kvp_map -> 
-                    let fields_strings = 
-                        Map.map(fun (Identifier(k)) v -> sprintf "%s: %s" k (v.ToString())) kvp_map
-                        |> Map.values
-                    sprintf "{ %s }" (System.String.Join(", ", fields_strings))
-            print_type this
+                            match this with
+                            | Atom name -> name
+                            | Union cons | Intersection cons -> 
+                                let separator = match this with Union _ -> " | " | _ -> " & "
+                                System.String.Join(separator, List.map (fun i -> i.ToString()) cons)
+                            | Exponent(args, outs) -> sprintf "%s -> %s" (args.ToString()) (outs.ToString())
+                            | Struct kvp_map -> 
+                                let fields_strings = 
+                                    Map.map(fun (Identifier(k)) v -> sprintf "%s: %s" k (v.ToString())) kvp_map
+                                    |> Map.values
+                                sprintf "{ %s }" (System.String.Join(", ", fields_strings))
     and TypingContext = {
             Symbols: Map<string, Type>
             Types : Map<string, Type>
         }
         with static member PrimitivesMap = 
-            Map.add "word" (Atom "type") 
-            (Map.add "bool" (Atom "type") 
-            (Map.add "number" (Atom "type") 
-            (Map.add "type" (Atom "type") Map.empty))) 
-            static member Empty = {
+                Map.empty |> Map.add "string" (Atom "type")
+                            |> Map.add "bool" (Atom "type")
+                            |> Map.add "number" (Atom "type")
+                            |> Map.add "type" (Atom "type")
+             static member Empty =   {
                 Symbols = TypingContext.PrimitivesMap
                 Types = Map.empty
-            }
+             }
     
     and Statement = 
         (* Primitive Constructs*)
@@ -53,7 +51,6 @@ module Typedefinitions
         | Unary             of Operation * Statement
         | Binary            of Statement * Operation * Statement
         | Branch            of Statement * Statement * Statement
-        | Match             of Statement * (Statement list)  * (Statement option)
         | Compound          of Statement * ((Statement * Type) * Statement) list 
         | Context           of Statement list * Statement
     and Literal =

@@ -4,6 +4,16 @@ This document captures the main gaps identified during a full review of the type
 
 ## Executive Summary
 
+The current repository inspection confirms the gaps listed below are not hypothetical. The code still exposes several unfinished features in the same areas identified in the original review:
+
+- `OxAlc.Service/Compiler.fs` still contains explicit `failwith "Not Implemented"` and `failwith "Not Implemented or Not Compilable"` branches in the Lambda backend.
+- `OxAlc.Service/Checker.fs` still relies on exact type comparisons and narrow alias checks in `Application`, `Branch`, and record typing logic.
+- `OxAlc.Service/Definitions.fs` models a compact but experimental type system (`Atom`, `Union`, `Intersection`, `Exponent`, `Struct`) without a general inference engine.
+- `OxAlc.Service/Parser.fs` is a custom combinator parser with partial support for syntax and type-phrasing, but it remains a prototype rather than a fully robust front-end.
+
+These findings are consistent with the broader conclusion that the language is a promising prototype, not a complete compiler implementation.
+
+
 The project is clearly still a prototype and work in progress. The language design is ambitious, but the implementation is incomplete in several critical areas:
 
 - type inference is not general or robust

@@ -58,12 +58,12 @@ module Typechecker
             | _ -> false, t
         // lazy way Todo : improve algorithm or use a better one
         let rec loop ts =
-            if not (List.forall (not << fst << isUnion) ts) then 
-                loop (List.concat <| List.map (fun type_name -> match isUnion type_name with 
-                    | _, Union(ts) -> ts
-                    | _ -> [type_name]
-                ) ts)
-            else ts
+            ts 
+            |> List.map (fun type_name -> 
+                match isUnion type_name with 
+                | _, Union(ts) -> loop ts
+                | _ -> [type_name]
+            ) |> List.concat
         match type_def with 
         | Union(ts) -> Union(loop ts)
         | Atom _ -> 
@@ -120,49 +120,6 @@ module Typechecker
                 TypeOf cont (addSymbol name suggested_type ctx)  
             | _, Ok(term_t) -> Error (sprintf "Type mismatch in bind : expected type %s but given type %s" (suggested_type.ToString()) (term_t.ToString())), ctx
             | _, error -> error, ctx
-        | Match(_identifier, patterns, fallthrough) -> 
-            let (arg_type_r, ctx) = actualTypeOf _identifier ctx
-            let pats_type_r =  
-                patterns 
-                |> List.map (fun pat -> fst <| TypeOf pat ctx)
-                |> flattenResults
-
-            let rec match_expression_sig pats_types type_i type_r=
-                match pats_types, type_i, type_r with 
-                | [], Some itype_defs, Some rtype_def -> (Some itype_defs), (Some rtype_def)
-                | Exponent(in_type, ret_type)::r, None, None -> match_expression_sig r (Some [in_type]) (Some [ret_type])
-                | Exponent(in_type, ret_type)::r, Some t_i, Some t_r -> match_expression_sig r (Some (in_type::t_i)) (Some (ret_type::t_r))
-            
-            match arg_type_r, pats_type_r with 
-            | Ok(Atom arg_type as arg_type_w), Ok(pats_types) -> 
-                match fallthrough, match_expression_sig pats_types None None with 
-                | None, (Some types, Some rtypes) when Map.containsKey arg_type ctx.Types -> 
-                    match Map.find arg_type ctx.Types with 
-                    | Union(possible_types) when List.forall (fun typ -> List.contains typ types) possible_types ->
-                        Ok (Union rtypes), ctx
-                    | simple_type when simple_type = Atom "type" && List.contains arg_type_w types->
-                        Ok (Union rtypes), ctx
-                    | simple_type when simple_type <> Atom "type" && List.contains simple_type types->
-                        Ok (Union rtypes), ctx
-                    | _ -> Error (sprintf "type mismatch"), ctx
-                | None, (Some _, Some rtypes) -> 
-                    Ok (Union rtypes), ctx
-                | _ -> Error (sprintf "type mismatch"), ctx
-            | Ok(arg_type), Ok(pats_type_) -> 
-                match flattenIfUnionType arg_type true ctx with 
-                | Union(arg_possible_types) -> 
-                    match return_type pats_type_ None None with 
-                    | Some types, Ok rtype when List.forall (fun arg_t -> List.contains arg_t types) arg_possible_types -> Ok rtype, ctx
-                    | _ -> Error (sprintf "type mismatch"), ctx
-                | Atom single_type as arg_type-> 
-                    match return_type pats_type_ None None with 
-                    | Some types, Ok rtype when List.contains arg_type types -> Ok rtype, ctx
-                    | _ -> Error (sprintf "type mismatch"), ctx
-
-            | Error err1, Error err2 -> Error (sprintf "%s; %s" err1 err2), ctx
-            | Error err, _ -> Error err, ctx
-            | _ , Error err -> Error err, ctx
-            | _ -> Error "type mismatch", ctx
         | Branch(_cond, _then, _else) -> 
             let (condType, ctx) = TypeOf _cond ctx 
             let (thenType, ctx) = TypeOf _then ctx 

@@ -6,10 +6,12 @@ module OxalcParser
     open System.Text.RegularExpressions
 
     let (|Comment|_|) input =
-        let pattern = "\(\*.*?\*\)" 
-        let regex = Regex.Match(input, pattern)
-        if regex.Success then Some(Seq.toList regex.Captures)
-        else None
+        let pattern = "\(\*.*?\*\)"
+        // Reversed so callers can delete matches left-to-right-in-list order
+        // without earlier deletions shifting the index of later ones.
+        match Regex.Matches(input, pattern) |> Seq.toList |> List.rev with
+        | [] -> None
+        | matches -> Some matches
 
     #nowarn "40"
     let parseExpr = 
@@ -17,7 +19,6 @@ module OxalcParser
             Parser {
                 return! [
                     parseLibrary includeTypeAsValueParser
-                    parseMatch
                     parseBrancher 
                     parseInclude    
                     parseLet false
@@ -178,16 +179,6 @@ module OxalcParser
                     return! pOpr .>>. pArgs
                 } 
             (legacyParser) <?> "Applicative" |>> Application
-        and parseMatch = 
-            Parser {
-                let [|pMatch; pLine; pWith|] = [|"match"; "|"; "with"|] |> Array.map parseWord
-                let parseFirstLine   = pMatch >>. pSpaces >>. parseIdentifier .>> pSpaces .>> pWith .>> pSpaces
-                let parseTypePattern = pLine  >>. pSpaces >>. parseFunction  .>> pSpaces 
-                let parseFallbackPat = 
-                    let [| pUnderscore; pArrow |] = [|"_"; "=>"|] |> Array.map parseWord
-                    pLine  >>. pSpaces >>. pUnderscore >>. pSpaces >>. pArrow  .>> pSpaces >>. (parseExpression false) .>> pSpaces
-                return! parseFirstLine .>>. (many 1 parseTypePattern) .>>. (option parseFallbackPat)
-            } <?> "Match" |>> fun ((a, b),c) -> Statement.Match(a, b, c)
         and parseBinary  = 
             Parser {
                 let operand =   (betweenC ('(', ')') parseBinary)   

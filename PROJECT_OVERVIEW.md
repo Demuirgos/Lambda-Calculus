@@ -14,7 +14,18 @@ The project is clearly experimental and still described as a work in progress in
 
 ---
 
-## 2. High-level purpose
+## 2. Current implementation reality
+
+A quick review of the actual code confirms that the project is still a working prototype rather than a finished typed compiler. The implementation is spread across:
+
+- `OxAlc.Service/Definitions.fs` defines the AST and type algebra used by the checker and compiler.
+- `OxAlc.Service/Parser.fs` builds the source-language AST, but the parser is hand-written and relies on a relatively small set of combinators rather than a more complete front-end pipeline.
+- `OxAlc.Service/Checker.fs` performs partial validation, but much of the logic is heuristic and narrow (for example, `Application` checks are exact-match driven, record matching is filtered by map scanning, and operator handling is selective).
+- `OxAlc.Service/Compiler.fs` still contains several backend branches that throw `failwith "Not Implemented"`, especially in the Lambda target (`Div`, `Not`, `YComb`, and other fallback cases).
+
+This means the architecture is promising, but the compiler pipeline is intentionally experimental and not yet complete enough for production-grade guarantees.
+
+## 3. High-level purpose
 
 The main idea is: write a language that looks like a typed functional language, parse it, infer enough types to validate it, then either:
 
@@ -31,7 +42,7 @@ The README examples show a language with typed values, function literals, record
 
 ---
 
-## 3. Main architectural pipeline
+## 4. Main architectural pipeline
 
 The system follows a fairly standard compiler pipeline, although it is hand-rolled rather than built on a formal compiler framework.
 
@@ -49,7 +60,7 @@ The entrypoint in `OxAlc.Console/Program.fs` reads user input and decides whethe
 
 ---
 
-## 4. File-by-file architecture and why each piece exists
+## 5. File-by-file architecture and why each piece exists
 
 ### Root project files
 
